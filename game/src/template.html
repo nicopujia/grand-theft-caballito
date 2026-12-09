@@ -1,0 +1,175 @@
+<title>Grand Theft Caballito</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600;1,700&display=swap">
+<style>
+/* Layout: full-bleed 3D stage with a GTA-style HUD pinned to the corners. Single dark look by design. */
+:root {
+  --ink: #f4efe2;          /* HUD text, warm off-white like old porteño signage */
+  --ink-dim: #b9b2a2;
+  --night: #0d1014;        /* page ground behind the stage */
+  --panel: rgba(10, 12, 15, 0.72);
+  --celeste: #8fcbef;      /* accent: Argentine sky blue */
+  --sol: #ffd666;          /* accent: sun-of-May gold */
+  --hp: #6fcf62;
+  --hp-low: #e0533d;
+  --wasted: #c4302b;
+  --display: "Anton", "Impact", "Arial Narrow", sans-serif;
+  --hud: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--night); color: var(--ink); font-family: var(--hud); }
+#stage, #stage canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+#hud { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top, 0px) 16px env(safe-area-inset-bottom, 0px); opacity: 0; transition: opacity 0.4s; }
+#hud.on { opacity: 1; }
+#ctrls { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: min(720px, calc(100vw - 80px - clamp(140px, 22vmin, 220px) * 2)); display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 12px; padding: 7px 12px; background: var(--panel); font-size: 15px; font-weight: 600; color: var(--ink-dim); transition: opacity 0.25s; }
+#ctrls span { display: inline-flex; gap: 6px; align-items: baseline; white-space: nowrap; }
+#ctrls.hide { opacity: 0; }
+@media (max-width: 760px) { #ctrls { left: auto; right: 16px; transform: none; bottom: auto; top: calc(70px + env(safe-area-inset-top, 0px)); max-width: 240px; justify-content: flex-start; font-size: 14px; } }
+kbd { font-family: var(--hud); font-weight: 700; background: var(--ink); color: #111; border-radius: 3px; padding: 0 6px; font-size: 0.95em; }
+
+#mmwrap { position: absolute; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: clamp(140px, 22vmin, 220px); display: grid; gap: 6px; }
+#mm { width: 100%; aspect-ratio: 1; height: auto; border-radius: 50%; box-shadow: 0 4px 18px rgba(0,0,0,0.45); }
+.bar { height: 8px; background: rgba(0,0,0,0.55); border: 1px solid rgba(0,0,0,0.6); }
+.bar i { display: block; height: 100%; width: 100%; background: var(--hp); transition: width 0.2s; }
+.bar.thin { height: 5px; margin-top: 4px; }
+.bar.thin i { background: var(--celeste); }
+
+#stars { position: absolute; right: 22px; top: calc(18px + env(safe-area-inset-top, 0px)); display: flex; gap: 2px; font-size: 34px; line-height: 1; opacity: 0.35; transition: opacity 0.3s; }
+#stars.active { opacity: 1; }
+#stars span { color: rgba(0,0,0,0.55); -webkit-text-stroke: 1.5px rgba(255,255,255,0.55); }
+#stars span.on { color: var(--ink); -webkit-text-stroke: 1.5px #000; text-shadow: 0 0 10px rgba(255,255,255,0.35); }
+
+#speed { position: absolute; right: 24px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); text-align: right; opacity: 0; transition: opacity 0.25s; font-variant-numeric: tabular-nums; }
+#speed.show { opacity: 1; }
+#speed b { font-family: var(--display); font-weight: 400; font-size: 54px; letter-spacing: 0.01em; text-shadow: 0 2px 0 #000, 0 0 12px rgba(0,0,0,0.5); }
+#speed small { display: block; margin-top: -4px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
+
+#place, #vehname { position: absolute; right: 26px; text-align: right; opacity: 0; transform: translateY(6px); transition: opacity 0.4s, transform 0.4s; text-shadow: 0 2px 0 #000, 0 0 14px rgba(0,0,0,0.6); }
+#place { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+#place b { display: block; font-family: var(--hud); font-style: italic; font-weight: 700; font-size: clamp(24px, 3.4vw, 38px); }
+#place span { display: block; font-family: var(--display); font-size: clamp(14px, 1.6vw, 18px); letter-spacing: 0.22em; text-transform: uppercase; color: var(--sol); }
+#vehname { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); font-style: italic; font-weight: 700; font-size: clamp(22px, 3vw, 32px); color: var(--celeste); }
+#place.show, #vehname.show { opacity: 1; transform: none; }
+
+#help { position: absolute; left: 20px; top: calc(18px + env(safe-area-inset-top, 0px)); max-width: min(380px, calc(100vw - 140px)); background: var(--panel); padding: 12px 16px; font-size: 18px; font-weight: 600; line-height: 1.35; opacity: 0; transition: opacity 0.25s; }
+#help.show { opacity: 1; }
+
+#over { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: clamp(56px, 12vw, 140px); letter-spacing: 0.04em; opacity: 0; transition: opacity 0.8s; background: rgba(0,0,0,0); }
+#over.show { opacity: 1; background: rgba(0,0,0,0.35); }
+#over.wasted { color: var(--wasted); text-shadow: 0 4px 0 #000; }
+#over.busted { color: var(--ink); text-shadow: 0 4px 0 #000; }
+
+#mapwrap { position: fixed; inset: 0; background: rgba(13,16,20,0.94); display: none; cursor: pointer; }
+#mapwrap.show { display: block; }
+#bigmap { position: absolute; inset: 0; width: 100%; height: 100%; }
+#mapwrap p { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); margin: 0; text-align: center; color: var(--ink-dim); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+
+#loading, #start { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(ellipse at 50% 30%, rgba(143,203,239,0.18), transparent 60%), var(--night); }
+#loading.done { display: none; }
+#start { display: none; overflow: auto; place-items: start stretch; padding: 0; background: linear-gradient(90deg, rgba(13,16,20,0.95) 0, rgba(13,16,20,0.88) min(600px, 100%), rgba(13,16,20,0) min(900px, 100%)); }
+#start.show { display: grid; }
+#start .card { width: min(560px, 100%); padding: 22px 24px 28px; gap: 12px; box-sizing: border-box; }
+#start h1 { font-size: clamp(40px, 7vw, 68px); }
+#start .lede { font-size: 17px; }
+#start h2 { margin: 6px 0 0; font-family: var(--display); font-weight: 400; font-size: 26px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--sol); }
+#chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+#chars button { display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left; font-family: var(--hud); font-size: 16px; font-weight: 600; line-height: 1.1; color: var(--ink); background: rgba(255,255,255,0.06); border: 2px solid transparent; padding: 6px 10px; cursor: pointer; }
+#chars button:hover { background: rgba(255,255,255,0.12); }
+#chars button[aria-checked="true"] { border-color: var(--celeste); background: rgba(143,203,239,0.16); }
+#chars button:focus-visible { outline: 2px solid var(--sol); outline-offset: 2px; }
+#chars .sw { flex: none; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35); }
+#chars button span:last-child { min-width: 0; }
+.picked { display: grid; gap: 2px; min-height: 52px; }
+#charname { font-family: var(--display); font-size: 26px; letter-spacing: 0.01em; }
+#charrole { color: var(--ink-dim); font-size: 18px; }
+.card { width: min(680px, 100%); display: grid; gap: 18px; }
+h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(44px, 9vw, 96px); line-height: 0.92; letter-spacing: 0.01em; text-wrap: balance; text-transform: uppercase; }
+h1 em { font-style: normal; color: var(--celeste); display: block; }
+.lede { margin: 0; font-size: clamp(18px, 2.2vw, 21px); line-height: 1.4; color: var(--ink); max-width: 60ch; }
+.track { width: min(420px, 80vw); height: 6px; background: rgba(255,255,255,0.12); margin-top: 18px; }
+.track i { display: block; height: 100%; width: 0; background: var(--celeste); transition: width 0.2s; }
+#loadmsg { margin: 10px 0 0; color: var(--ink-dim); font-size: 18px; letter-spacing: 0.04em; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 22px; font-size: 18px; }
+.controls div { display: flex; gap: 10px; align-items: baseline; }
+.controls div span { min-width: 0; color: var(--ink-dim); }
+.controls kbd { flex: none; }
+#play { justify-self: start; font-family: var(--display); font-size: 30px; letter-spacing: 0.06em; text-transform: uppercase; color: #111; background: var(--sol); border: 0; padding: 10px 34px 8px; cursor: pointer; box-shadow: 6px 6px 0 #000; transition: transform 0.12s, box-shadow 0.12s; }
+#play:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 #000; }
+#play:focus-visible { outline: 3px solid var(--celeste); outline-offset: 4px; }
+.fine { margin: 0; font-size: 14px; color: var(--ink-dim); line-height: 1.45; max-width: 75ch; }
+.fine a { color: var(--celeste); }
+.touch-note { display: none; margin: 0; color: var(--sol); font-weight: 600; font-size: 17px; }
+@media (hover: none) and (pointer: coarse) { .touch-note { display: block; } }
+@media (max-width: 520px) { #speed b { font-size: 40px; } #stars { font-size: 26px; } #place { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } }
+@media (prefers-reduced-motion: reduce) { #place, #vehname, #help, #over, #speed { transition: none; } }
+
+#money { position: absolute; right: 24px; top: calc(60px + env(safe-area-inset-top, 0px)); font-family: var(--display); font-size: 30px; color: #8fdc7e; text-shadow: 0 2px 0 #000, 0 0 10px rgba(0,0,0,0.5); font-variant-numeric: tabular-nums; }
+#moneyplus { position: absolute; right: 24px; top: calc(98px + env(safe-area-inset-top, 0px)); font-family: var(--display); font-size: 22px; color: #8fdc7e; text-shadow: 0 2px 0 #000; opacity: 0; }
+#moneyplus.pop { animation: pop 2.2s ease-out; }
+@keyframes pop { 0% { opacity: 0; transform: translateY(8px); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+#mission { position: absolute; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(520px, calc(100vw - 440px)); min-width: 240px; background: var(--panel); padding: 10px 16px 12px; display: none; gap: 2px; text-align: center; }
+#mission.show { display: grid; }
+#mission b { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sol); }
+#mission span { font-size: 18px; font-weight: 600; line-height: 1.3; }
+#mission em { font-style: normal; color: var(--celeste); }
+#mtimer { font-style: normal; font-family: var(--display); font-size: 26px; font-variant-numeric: tabular-nums; }
+#mtimer.low { color: var(--hp-low); }
+#banner { position: absolute; left: 0; right: 0; top: 24vh; display: grid; justify-items: center; gap: 6px; text-align: center; opacity: 0; transition: opacity 0.4s; }
+#banner.show { opacity: 1; }
+#banner b { font-family: var(--display); font-weight: 400; font-size: clamp(44px, 8vw, 92px); letter-spacing: 0.03em; text-shadow: 0 4px 0 #000; }
+#banner.good b { color: var(--sol); }
+#banner.bad b { color: var(--hp-low); }
+#banner span { font-size: 22px; font-weight: 700; text-shadow: 0 2px 0 #000; }
+@media (max-width: 760px) { #mission { width: calc(100vw - 32px); top: calc(110px + env(safe-area-inset-top, 0px)); } }
+</style>
+
+<div id="stage"></div>
+<div id="hud">
+  <div id="mmwrap"><canvas id="mm" width="220" height="220" aria-label="Minimap"></canvas><div class="bar" title="Health"><i id="hp"></i></div></div>
+  <div id="stars" aria-label="Wanted level"><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span></div>
+  <div id="speed"><b id="kmh">0</b><small>km/h</small><div class="bar thin" title="Vehicle condition"><i id="carhp"></i></div></div>
+  <div id="vehname"></div>
+  <div id="place"></div>
+  <div id="help"></div>
+  <div id="over"></div>
+  <div id="ctrls" aria-label="Controles"></div>
+  <div id="money">$ 0</div><div id="moneyplus"></div>
+  <div id="mission"><b></b><span></span><i id="mtimer"></i></div>
+  <div id="banner"></div>
+</div>
+<div id="mapwrap"><canvas id="bigmap"></canvas><p>Mapa de Caballito &middot; apretá M o hacé clic para cerrar</p></div>
+
+<div id="loading"><div class="card">
+  <h1>Grand Theft <em>Caballito</em></h1>
+  <div><div class="track"><i id="bar"></i></div><p id="loadmsg">Arrancando el motor</p></div>
+</div></div>
+
+<div id="start"><div class="card">
+  <h1>Grand Theft <em>Caballito</em></h1>
+  <p class="lede">El barrio de verdad, cuadra por cuadra. Cada edificio tiene su altura medida, cada calle va por donde va y en la mano que va, los carteles son de los negocios reales y el Sarmiento sigue parando en Caballito.</p>
+  <p class="lede">Laburá de tachero, repartí pizzas antes de que se enfríen, corré picadas contra un Falcon y juntá las 30 figuritas escondidas en el barrio.</p>
+  <h2>Elegí tu personaje</h2>
+  <div id="chars" role="radiogroup" aria-label="Personajes"></div>
+  <div class="picked"><span id="charname"></span><span id="charrole"></span></div>
+  <button id="play" type="button">Jugar</button>
+  <p class="touch-note">Este juego necesita teclado y mouse.</p>
+  <p class="fine">Parodia. Los personajes son caricaturas de figuras públicas y ninguna tiene nada que ver con este juego. Huellas y alturas de edificios: Gobierno de la Ciudad de Buenos Aires, dataset Tejido Urbano (relevamiento aéreo, datos hasta 2021). Calles, parques, árboles, negocios, paradas, estaciones y semáforos: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>, ODbL. Texturas: Poly Haven y ambientCG (CC0). Personas escaneadas: elbolilloduro y Quaternius vía Mesh2Motion (CC0). Las caras de los personajes no son las de los políticos.</p>
+</div></div>
+
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+/*__GAME__*/
+</script>
