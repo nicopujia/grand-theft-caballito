@@ -8,5 +8,13 @@ js=js.replace('</script','<\\/script')
 open('index.html','w').write(t.replace('/*__GAME__*/', js))
 PY
 for f in src/world.js src/entities.js src/main.js; do node --check "$f" 2>&1 | head -5 || true; done
-python3 -c "import re;s=open('index.html').read();m=re.search(r'<script type=\"module\">(.*?)</script>',s,re.S);open('/tmp/claude-1001/-home-nico/2786f01c-4480-46af-b60d-fa5785a36929/scratchpad/all.mjs','w').write(m.group(1).replace('<\\\\/script','</script'))" && node --check /tmp/claude-1001/-home-nico/2786f01c-4480-46af-b60d-fa5785a36929/scratchpad/all.mjs && echo "syntax ok"
+# Syntax-check the combined game script in a temporary file.
+TMP=$(mktemp --suffix=.mjs); trap 'rm -f "$TMP"' EXIT
+python3 - "$TMP" <<'PY'
+import re, sys
+page = open('index.html').read()
+script = re.search(r'<script type="module">(.*?)</script>', page, re.S).group(1)
+open(sys.argv[1], 'w').write(script.replace('<\\/script', '</script'))
+PY
+node --check "$TMP" && echo "syntax ok"
 ls -la index.html city.json buildings.bin

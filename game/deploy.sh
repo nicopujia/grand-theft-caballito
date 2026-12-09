@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the standalone page and publish it to https://caballito.pujia.ar (served by Caddy from /var/www).
+# Build the standalone page and publish it to https://caballito.pujia.ar (served by Caddy from ~/services/grand-theft-caballito/public).
 set -e
 cd "$(dirname "$0")"
 ./build.sh >/dev/null
@@ -24,5 +24,6 @@ open('dist/index.html', 'w').write(f'''<!doctype html>
 ''')
 PY
 cp city.json $OUT/; base64 -w0 buildings.bin > $OUT/buildings.txt; cp -r assets $OUT/
-rsync -a --delete $OUT/ /var/www/caballito.pujia.ar/
-echo "deployed $(du -sh /var/www/caballito.pujia.ar | cut -f1)"
+SITE="$HOME/services/grand-theft-caballito/public"
+rsync -a --delete $OUT/ "$SITE/"
+echo "deployed $(du -sh "$SITE" | cut -f1)"
